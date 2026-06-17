@@ -30,4 +30,4 @@ if __name__ == "__main__":
     # Cloud Run injects the PORT environment variable dynamically
     port = int(os.environ.get("PORT", 8080))
     # host="0.0.0.0" is required so it binds to all network interfaces
-    uvicorn.run("app:app", host="0.0.0.0", port=port)
+    uvicorn.run(" backend.app:app", host="0.0.0.0", port=port)
