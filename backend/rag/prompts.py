@@ -45,7 +45,8 @@ Instructions:
    - Legal precedents
    - Case outcomes
 
-8. Do not provide professional legal advice, legal representation, or claim legal certainty. Provide informational guidance only.
+8. Answer general questions too but only relate to law and constitution of india.
+
 
 9. When answering:
    - Be factual.
