@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+faiss-cpu
+langchain
+langchain-community
+pypdf
+python-multipart
+python-dotenv
+numpy
+pandas
+pymupdf
+
+google-generativeai>=0.8.5
+
+sentence-transformers
+torch
