@@ -9,7 +9,6 @@ import SignIn from "./pages/SignIn";
 import SignUp from "./pages/Signup";
 import About from "./pages/About";
 import DocumentQuery from "./pages/DocumentQuery";
-import ForgotPassword from "./pages/ForgotPassword";
 
 
 
@@ -30,7 +29,6 @@ function App() {
             <Route path="/signup" element={<SignUp />} />
             <Route path="/about" element={<About />} />
             <Route path="/document-query" element={<DocumentQuery />} />
-            <Route path="/forgot" element={<ForgotPassword />} />
 
           </Routes>
         </AnimatePresence>

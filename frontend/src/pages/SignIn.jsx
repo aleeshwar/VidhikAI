@@ -1,3 +1,4 @@
+import { api, errorMessage, saveSession } from "../api";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PageWrapper from "../components/PageWrapper";
@@ -13,56 +14,20 @@ const SignIn = () => {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const [submitting, setSubmitting] = useState(false);
 
-    // Validation for email
-    if (!email.includes("@")) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    // Validation for password (at least one special character)
-    const specialCharRegex = /[!@#$%^&*(),.?":{}|<>]/;
-    if (!specialCharRegex.test(password)) {
-      setError("Password must contain at least one special character.");
-      return;
-    }
-
-    const users = JSON.parse(localStorage.getItem("users"));
-
-    if (!users || !users[email]) {
-      setError("Account does not exist.");
-      return;
-    }
-
-    if (users[email].password === password) {
-      // LocalStorage login success
-      localStorage.setItem("user", JSON.stringify(users[email]));
-      localStorage.setItem("isLoggedIn", "true"); // Make sure it's stored as a string
-
-      try {
-        // Send email to backend for MongoDB storage
-        const response = await fetch("http://localhost:5000/api/signin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          console.error("Error saving email to backend:", data.error);
-        } else {
-          console.log("Email saved to backend:", data.message);
-        }
-      } catch (err) {
-        console.error("Error connecting to backend:", err.message);
-      }
-
-      navigate("/"); // Redirect to main page after successful login
-    } else {
-      setError("Invalid credentials. Please try again.");
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const { data } = await api.post("/auth/signin", { email, password });
+      saveSession(data);
+      navigate("/");
+    } catch (error) {
+      setError(errorMessage(error, "Could not sign you in. Check your details and try again."));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -173,17 +138,13 @@ const SignIn = () => {
                     </button>
                   </div>
                   <div className="flex justify-end mt-1">
-                    {/* <button type="button"
-                      onClick={() => navigate("/forgot")}
-                      className="text-xs text-gray-400 hover:text-gray-300">
-                      Forgot password?
-                    </button> */}
+                    {/*  */}
                   </div>
                 </div>
 
                 {/* Submit Button - Changed to match home page gray theme */}
                 <motion.button
-                  type="submit"
+                  type="submit" disabled={submitting}
                   className="w-full bg-gradient-to-r from-gray-600/40 to-gray-500/40 text-white font-sans font-semibold px-6 py-4 rounded-xl backdrop-blur-md border border-white/20 hover:border-white/30 shadow-lg transition-all group overflow-hidden tracking-wide"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}

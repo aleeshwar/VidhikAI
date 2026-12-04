@@ -1,3 +1,4 @@
+import { api, errorMessage } from "../api";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PageWrapper from "../components/PageWrapper";
@@ -17,43 +18,24 @@ const SignUp = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Handle Sign Up
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const [submitting, setSubmitting] = useState(false);
 
-    // Validation for email
-    if (!email.includes("@")) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    // Validation for password (at least one special character)
-    const specialCharRegex = /[!@#$%^&*(),.?":{}|<>]/;
-    if (!specialCharRegex.test(password)) {
-      setError("Password must contain at least one special character.");
-      return;
-    }
-
-    // Check if password and confirm password match
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
-
-    // Get users from localStorage, or create an empty object if not available
-    const users = JSON.parse(localStorage.getItem("users")) || {};
-
-    // Check if email already exists
-    if (users[email]) {
-      setError("Account already exists.");
-      return;
+    setSubmitting(true);
+    try {
+      await api.post("/auth/signup", { email, password });
+      navigate("/signin");
+    } catch (error) {
+      setError(errorMessage(error, "Could not create your account. Check your details and try again."));
+    } finally {
+      setSubmitting(false);
     }
-
-    // Save the new user to localStorage (in users object)
-    users[email] = { email, password };
-    localStorage.setItem("users", JSON.stringify(users));
-
-    // Redirect to Sign In page after successful sign up
-    navigate("/signin");
   };
 
   return (
@@ -193,7 +175,7 @@ const SignUp = () => {
 
                 {/* Submit Button - Changed to match sign-in page */}
                 <motion.button
-                  type="submit"
+                  type="submit" disabled={submitting}
                   className="w-full bg-gradient-to-r from-gray-600/40 to-gray-500/40 text-white font-semibold px-6 py-4 rounded-xl backdrop-blur-md border border-white/20 hover:border-white/30 shadow-lg transition-all group overflow-hidden font-sans tracking-wide"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
