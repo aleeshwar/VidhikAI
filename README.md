@@ -12,7 +12,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Set `GEMINI_API_KEY` in the backend environment or its `.env` file before asking questions. The API listens on port 8080 by default. The first request for each workflow loads its embedding model.
+Set `GEMINI_API_KEY` in the backend environment or its `.env` file for generated answers. Set `GEMINI_MODEL` if your Gemini project uses a different model from the default `gemini-3.8-flash`. The API listens on port 8080 by default. Each retrieval workflow loads its embedding model on first use.
 
 In a second terminal, start the frontend.
 
@@ -24,6 +24,10 @@ npm run dev
 
 Open http://localhost:5173 and create a new account. Browser-only accounts from the old version do not carry over. Email verification and password recovery require a separate delivery service and are currently unavailable.
 
+## Consult demo
+
+Open **Consult** and try a starter question about wills, RTI response deadlines, or consumer complaint deadlines. Each starter guide has a link to the relevant Act on India Code and works without Gemini. Other questions use the shared legal Q&A index, with matching official guide material where available. Expand **Sources** to see the cited material. Coverage depends on the laws and decisions represented in the corpus.
+
 ## Private PDF demo
 
 1. Sign in and upload a text-based PDF. You can upload more than one and choose which to query.
@@ -34,7 +38,7 @@ Retrieved PDF excerpts are sent to Gemini for generation. PDF ownership, session
 
 The checked-in legal index uses MiniLM. Private PDF retrieval uses BGE. Each document records the embedding model used to index it.
 
-## Test document access
+## Run backend tests
 
 From the backend directory, install `httpx` if needed and run:
 
@@ -42,4 +46,4 @@ From the backend directory, install `httpx` if needed and run:
 python -m unittest discover -s tests
 ```
 
-The tests exercise FastAPI, SQLite, account sessions, and PDF parsing with deterministic stand-ins for embeddings and Gemini.
+The tests cover Consult source handling, keyword retrieval from the checked-in index, authenticated PDF access, and account separation. Tests that exercise generation or embedding failures use deterministic stand-ins.
