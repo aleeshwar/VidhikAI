@@ -7,7 +7,7 @@ import Sidebar from "../components/Sidebar";
 import PageWrapper from "../components/PageWrapper";
 import TypeWriter from "../components/TypeWriter";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api, currentUser } from "../api";
 
 // Array of random legal questions to suggest to users
 const randomLegalQuestions = [
@@ -106,9 +106,9 @@ const Query = () => {
   };
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
+    const storedUser = currentUser();
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      setUser(storedUser);
     } else {
       navigate("/signin");
     }
@@ -162,9 +162,8 @@ const Query = () => {
     setIsProcessing(true);
     
     try {
-      const response = await axios.post("https://vidhikai.onrender.com/chat", {
+      const response = await api.post("/chat", {
         query: input,
-        email: user.email,
       });
       const ragAnswer = response?.data?.answer;
       const errorMsg = response?.data?.error;

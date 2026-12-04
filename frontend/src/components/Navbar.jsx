@@ -1,3 +1,4 @@
+import { api, clearSession, currentUser } from "../api";
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,7 +18,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Check if the user is logged in by localStorage
-  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+  const isLoggedIn = Boolean(currentUser());
 
   // Handle scroll effect
   useEffect(() => {
@@ -34,9 +35,15 @@ export default function Navbar() {
     };
   }, [scrolled]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("isLoggedIn");
-    navigate("/signin");  // Redirects to the sign-in page
+  const handleLogout = async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch {
+      // The local session can still be cleared if it has expired or the API is offline.
+    } finally {
+      clearSession();
+      navigate("/signin");
+    }
   };
 
   return (

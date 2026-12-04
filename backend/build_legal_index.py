@@ -4,7 +4,7 @@ import pickle
 import faiss
 import numpy as np
 
-from rag.embeddings import encode_text
+from rag.embeddings import LEGAL_EMBEDDING_MODEL, encode_text
 from utils.text_cleaner import clean_text
 
 SCRIPT_DIR = os.path.dirname(
@@ -78,7 +78,7 @@ print(f"Documents loaded: {len(documents)}")
 print("\nGenerating embeddings...")
 
 embeddings = encode_text(
-    documents
+    documents, model=LEGAL_EMBEDDING_MODEL
 )
 
 embeddings = np.array(

@@ -1,3 +1,4 @@
+import { currentUser } from "../api";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -10,10 +11,10 @@ const Chat = () => {
   const [activeCard, setActiveCard] = useState(null);
 
   // Safely retrieve the login status from localStorage
-  const isLoggedIn = typeof window !== "undefined" ? localStorage.getItem("isLoggedIn") : null;
+  const isLoggedIn = Boolean(currentUser());
 
   const handleStartChat = () => {
-    if (isLoggedIn === "true") {
+    if (isLoggedIn) {
       navigate("/query");
     } else {
       navigate("/signin");
@@ -21,7 +22,7 @@ const Chat = () => {
   };
 
   const handleDocumentAnalysis = () => {
-    if (isLoggedIn === "true") {
+    if (isLoggedIn) {
       navigate("/document-query");
     } else {
       navigate("/signin");

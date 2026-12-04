@@ -13,3 +13,5 @@ dist/
 
 # VS Code
 .vscode/
+# Private application data
+backend/data/*.sqlite3*
