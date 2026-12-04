@@ -1,46 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import TextareaAutosize from "react-textarea-autosize";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Send, User, Bot, Sparkles, Trash2, Plus, Loader, Mic, MicOff } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import PageWrapper from "../components/PageWrapper";
-import TypeWriter from "../components/TypeWriter";
+import ReactMarkdown from "react-markdown";
 import { useNavigate } from "react-router-dom";
-import { api, currentUser } from "../api";
+import { api, currentUser, errorMessage } from "../api";
 
-// Array of random legal questions to suggest to users
-const randomLegalQuestions = [
-  "What are my rights if I'm injured at work?",
-  "How do I file for divorce in my state?",
-  "What should I do if I receive a cease and desist letter?",
-  "How long does a copyright last?",
-  "What's the difference between a trademark and a patent?",
-  "What are my rights as a tenant regarding repairs?",
-  "Can my employer monitor my work computer?",
+const suggestedQuestions = [
   "How do I create a valid will?",
-  "What are the steps to legally change my name?",
-  "Can I break my lease early without penalty?",
-  "What should I do after a car accident?",
-  "How do I negotiate a severance package?",
-  "What's the process for filing bankruptcy?",
-  "How do I register a trademark for my business?",
-  "What are the legal requirements for starting an LLC?",
-  "How can I file a police complaint in India?",
-  "What should I do if someone doesn’t return borrowed money?",
-  "Is it legal to record a phone call without informing the other person?",
-  "How can I check if a property is legally clear before buying?",
-  "What are my rights if my employer doesn’t pay my salary on time?",
-  "Can I get a refund if I cancel a product/service but the company refuses?",
-  "What is the legal age for marriage in India?",
-  "Can a person be arrested without a warrant?",
-  "How do I write a legal notice to someone?",
-  "What are my rights if I’m wrongly accused of a crime?",
-  "What is the procedure to legally change my name in India?",
-  "Is verbal agreement legally valid in India?",
-  "What are tenants' rights during eviction?",
-  "How can I apply for a legal heir certificate?",
-  "How can I legally protect my WhatsApp or email messages as evidence?"
+  "How long does an RTI reply take?",
+  "What is the deadline for filing a consumer complaint?",
 ];
 
 const Query = () => {
@@ -49,7 +21,6 @@ const Query = () => {
   const [currentSessionIndex, setCurrentSessionIndex] = useState(-1);
   const [currentSession, setCurrentSession] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [suggestedQuestions, setSuggestedQuestions] = useState([]);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speechRecognition, setSpeechRecognition] = useState(null);
@@ -131,24 +102,12 @@ const Query = () => {
     scrollToBottom();
   }, [currentSession]);
 
-  // Generate 3 random unique questions when component mounts or new chat starts
-  useEffect(() => {
-    if (currentSession.length === 0) {
-      getRandomQuestions();
-    }
-  }, [currentSession.length]);
-
-  const getRandomQuestions = () => {
-    const shuffled = [...randomLegalQuestions].sort(() => 0.5 - Math.random());
-    setSuggestedQuestions(shuffled.slice(0, 3));
-  };
-
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || isProcessing || !user) return;
     
     // Stop speech recognition if it's active
     if (isListening) {
@@ -165,13 +124,10 @@ const Query = () => {
       const response = await api.post("/chat", {
         query: input,
       });
-      const ragAnswer = response?.data?.answer;
-      const errorMsg = response?.data?.error;
       const botMsg = {
         from: "bot",
-        text:
-          response?.data?.answer ||
-          "No response generated."
+        text: response.data.answer,
+        sources: response.data.sources ?? [],
       };
       const fullSession = [...updatedSession, botMsg];
       setCurrentSession(fullSession);
@@ -189,15 +145,12 @@ const Query = () => {
         JSON.stringify(updatedSessions)
       );
     } catch (error) {
-      console.error("❌ Error querying backend:", error);
       const botMsg = {
         from: "bot",
-        text:
-          error?.response?.data?.error ||
-          error?.message ||
-          "🚫 Failed to fetch response from backend.",
+        text: errorMessage(error, "Consult is unavailable right now. Try again shortly."),
       };
       setCurrentSession([...updatedSession, botMsg]);
+      setInput(input);
     } finally {
       setIsProcessing(false);
     }
@@ -211,24 +164,25 @@ const Query = () => {
   };
 
   const handleDeleteAll = () => {
+    if (isProcessing) return;
     setChatSessions([]);
     setCurrentSession([]);
     setCurrentSessionIndex(-1);
     if (user) {
       localStorage.removeItem(`${user.email}_chatHistorySessions`);
     }
-    getRandomQuestions(); // Get new random questions when starting fresh
     setIsMobileSidebarOpen(false); // Close mobile sidebar after action
   };
 
   const handleNewChat = () => {
+    if (isProcessing) return;
     setCurrentSession([]);
     setCurrentSessionIndex(-1);
-    getRandomQuestions(); // Get new random questions when starting a new chat
     setIsMobileSidebarOpen(false); // Close mobile sidebar after action
   };
 
   const handleSelectSession = (index) => {
+    if (isProcessing) return;
     setCurrentSessionIndex(index);
     setIsMobileSidebarOpen(false); // Close mobile sidebar after selection
   };
@@ -278,7 +232,7 @@ const Query = () => {
             {isMobileSidebarOpen && (
               <>
                 {/* Backdrop */}
-                <motion.div 
+                <Motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -287,7 +241,7 @@ const Query = () => {
                 />
                 
                 {/* Sliding sidebar */}
-                <motion.div 
+                <Motion.div
                   initial={{ x: "-100%" }}
                   animate={{ x: 0 }}
                   exit={{ x: "-100%" }}
@@ -303,7 +257,7 @@ const Query = () => {
                       currentSessionIndex={currentSessionIndex}
                     />
                   </div>
-                </motion.div>
+                </Motion.div>
               </>
             )}
           </AnimatePresence>
@@ -311,7 +265,7 @@ const Query = () => {
             {/* Empty state - Updated to match homepage theme */}
             {currentSession.length === 0 && (
               <div className="flex-grow flex items-center justify-center">
-                <motion.div 
+                <Motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="text-center max-w-md px-6"
@@ -320,14 +274,14 @@ const Query = () => {
                     <Sparkles className="h-8 w-8 text-gray-300" />
                   </div>
                   <h2 className="text-2xl font-serif font-bold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-gray-200 to-white tracking-tight">
-                    AI Legal Counsel
+                    Consult Indian Law
                   </h2>
                   <p className="text-gray-300 mb-8 font-sans font-light">
-                    Ask any legal question and get accurate, AI-powered answers to help with your legal needs.
+                    Ask about Indian law and review the sources behind the answer.
                   </p>
                   <div className="grid gap-4">
                     {suggestedQuestions.map((question, index) => (
-                      <motion.button
+                      <Motion.button
                         key={index}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
@@ -335,18 +289,10 @@ const Query = () => {
                         className="p-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl text-left text-sm text-gray-300 hover:bg-white/10 transition-all font-sans font-light"
                       >
                         {question}
-                      </motion.button>
+                      </Motion.button>
                     ))}
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={getRandomQuestions}
-                      className="p-2 mt-2 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl text-center text-xs text-gray-300 hover:bg-white/10 transition-all font-sans"
-                    >
-                      Show different questions
-                    </motion.button>
                   </div>
-                </motion.div>
+                </Motion.div>
               </div>
             )}
             {/* Chat messages - Updated to match homepage theme */}
@@ -354,7 +300,7 @@ const Query = () => {
               <div className="flex-grow overflow-y-auto px-6 py-6 space-y-6 max-w-3xl mx-auto w-full scrollbar-thin scrollbar-thumb-gray-800">
                 <AnimatePresence initial={false}>
                   {currentSession.map((msg, i) => (
-                    <motion.div
+                    <Motion.div
                       key={i}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -378,10 +324,40 @@ const Query = () => {
                           }
                         `}
                       >
-                        {msg.from === "bot" && i === currentSession.length - 1 ? (
-                          <TypeWriter text={msg.text} />
+                        {msg.from === "bot" ? (
+                          <>
+                            <div className="space-y-3 break-words [&_ol]:list-decimal [&_ul]:list-disc [&_li]:ml-5 [&_li]:mb-2 [&_h3]:font-semibold">
+                              <ReactMarkdown skipHtml components={{
+                                a: ({ children }) => <span>{children}</span>,
+                                img: () => null,
+                              }}>{msg.text}</ReactMarkdown>
+                            </div>
+                            {msg.sources?.length > 0 && (
+                              <details className="mt-4 border-t border-white/15 pt-3">
+                                <summary className="cursor-pointer text-gray-200">
+                                  Sources ({msg.sources.length})
+                                </summary>
+                                <ul className="mt-2 space-y-3">
+                                  {msg.sources.map((source) => (
+                                    <li key={source.id} className="break-words">
+                                      {source.url ? (
+                                        <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline">
+                                          [{source.id}] {source.title}
+                                        </a>
+                                      ) : (
+                                        <details>
+                                          <summary className="cursor-pointer">[{source.id}] {source.title}</summary>
+                                          <p className="mt-2 whitespace-pre-wrap text-gray-300">{source.excerpt}</p>
+                                        </details>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            )}
+                          </>
                         ) : (
-                          <div className="whitespace-pre-wrap">{msg.text}</div>
+                          <div className="whitespace-pre-wrap break-words">{msg.text}</div>
                         )}
                       </div>
                       {msg.from === "user" && (
@@ -389,12 +365,12 @@ const Query = () => {
                           <User size={20} className="text-gray-300" />
                         </div>
                       )}
-                    </motion.div>
+                    </Motion.div>
                   ))}
                 </AnimatePresence>
                 {/* Loading indicator - Updated to match homepage theme */}
                 {isProcessing && (
-                  <motion.div
+                  <Motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-start gap-3 justify-start"
@@ -410,7 +386,7 @@ const Query = () => {
                         <div className="text-gray-300 font-sans">Thinking...</div>
                       </div>
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 )}
                 
                 <div ref={chatEndRef} />
@@ -425,15 +401,18 @@ const Query = () => {
                   onKeyDown={handleKeyDown}
                   placeholder="Type your legal query or click the mic to speak..."
                   className="w-full p-4 pr-24 text-sm text-white bg-white/5 backdrop-blur-md border border-white/10 rounded-xl shadow-md focus:outline-none focus:ring-2 focus:ring-gray-500/50 resize-none transition-all duration-200 font-sans"
+                  aria-label="Indian law question"
+                  maxLength={4000}
                   minRows={1}
                   maxRows={6}
                   disabled={isProcessing}
                 />
                 
                 {/* Microphone button */}
-                <motion.button
+                <Motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  aria-label={isListening ? "Stop listening" : "Start voice input"}
                   onClick={toggleListening}
                   disabled={isProcessing || !speechRecognition}
                   className={`absolute right-14 bottom-3 p-2 rounded-lg ${
@@ -449,12 +428,13 @@ const Query = () => {
                   ) : (
                     <Mic size={18} />
                   )}
-                </motion.button>
+                </Motion.button>
                 
                 {/* Send button */}
-                <motion.button
+                <Motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  aria-label="Send question"
                   onClick={handleSend}
                   disabled={isProcessing || !input.trim()}
                   className={`absolute right-3 bottom-3 p-2 rounded-lg ${
@@ -468,7 +448,7 @@ const Query = () => {
                   ) : (
                     <Send size={18} />
                   )}
-                </motion.button>
+                </Motion.button>
               </div>
               
               {/* Speech recognition status indicator */}
@@ -487,7 +467,7 @@ const Query = () => {
             </div>
             {/* Action buttons for mobile - Updated to match homepage theme */}
             <div className="lg:hidden flex justify-center gap-4 py-2 bg-black/80 border-t border-white/5">
-              <motion.button
+              <Motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={toggleMobileSidebar}
@@ -496,23 +476,23 @@ const Query = () => {
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h8m-8 6h16" />
                 </svg>
-              </motion.button>
-              <motion.button
+              </Motion.button>
+              <Motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={handleNewChat}
                 className="p-2 rounded-full bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
               >
                 <Plus size={18} />
-              </motion.button>
-              <motion.button
+              </Motion.button>
+              <Motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={handleDeleteAll}
                 className="p-2 rounded-full bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-red-400 transition-all"
               >
                 <Trash2 size={18} />
-              </motion.button>
+              </Motion.button>
             </div>
           </div>
         </div>

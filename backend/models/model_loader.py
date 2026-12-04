@@ -1,22 +1,24 @@
+from functools import lru_cache
 import os
-import google.generativeai as genai
 
-from config import *
+from google import genai
+from google.genai import types
 
-genai.configure(
-    api_key=os.getenv(
-        "GEMINI_API_KEY"
-    )
-)
+from config import GEMINI_API_KEY
 
-model = genai.GenerativeModel(
-    "gemini-2.5-flash"
-)
+
+@lru_cache(maxsize=1)
+def get_client():
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
+    return genai.Client(api_key=GEMINI_API_KEY, http_options=types.HttpOptions(timeout=30_000))
+
 
 def generate(prompt):
-
-    response = model.generate_content(
-        prompt
+    response = get_client().models.generate_content(
+        model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+        contents=prompt,
     )
-
+    if not response.text:
+        raise RuntimeError("Gemini returned no text")
     return response.text
